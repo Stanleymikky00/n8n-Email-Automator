@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+*.code-workspace
+
+# Env / secrets
+.env
+.env.local
+.env.*
+
+# n8n local files / backups
+.n8n/
+.backups/

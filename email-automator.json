@@ -1,0 +1,448 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a369d33e-0e5e-4711-9d7f-647bfdf4619c",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "oIMTMwV8SRopkvLi",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc34870b-fe59-4251-aeb4-24ebd0c82e43",
+              "name": "Email Context",
+              "value": "=Sender Email Address:{{ $json.from.value[0].address }}\n\nEmail Subject:{{ $json.subject }}\n\nEmail Body:{{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "31e1a8bb-b463-49fa-a410-686fbaab5d32",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=your role is to dictate if an email is a sponsorship deal or not.\n\nrespond with a JSON object with the following field:\n- isSponsorship: which can be either true or false.\n- reasoning: explain your answer\n- lead_name: the name of the person as per the email body, leave blank if not a sponsor email.\n- lead_company: the company wanting to sponsor, leave blank if not a sponsor email.\n\nthink carefully about your answer.\n{{ $json['Email Context'] }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "586efbe9-0a78-4bda-9380-485b47845d4d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        416,
+        160
+      ],
+      "id": "cc664a0d-254d-4c0b-b859-2e395367ff06",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "SjL8gZ4UoNQhkblh",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"isSponsorship\": { \"type\": \"boolean\" },\n    \"reasoning\": { \"type\": \"string\" },\n    \"lead_name\": { \"type\": \"string\" },\n    \"lead_company\": { \"type\": \"string\" }\n  },\n  \"required\": [\"isSponsorship\", \"reasoning\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        208
+      ],
+      "id": "3587722b-ffd2-479c-9935-42f3a1521f55",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a7d37b06-f536-4b91-8d44-c023d100e3ea",
+              "leftValue": "={{ $json.output.isSponsorship }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "50eee1d2-d48b-4bfc-84cc-15208b436184",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        944,
+        208
+      ],
+      "id": "b4f3b21e-5dd8-4485-89a8-24e7a7b68343",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appvx9fQJ9TBMHW7s",
+          "mode": "list",
+          "cachedResultName": "sponsors",
+          "cachedResultUrl": "https://airtable.com/appvx9fQJ9TBMHW7s"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7mRCX5Yw3GBo5h",
+          "mode": "list",
+          "cachedResultName": "sponsors",
+          "cachedResultUrl": "https://airtable.com/appvx9fQJ9TBMHW7s/tbl7mRCX5Yw3GBo5h"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('Gmail Trigger').item.json.from.value[0].address }}",
+            "Reasoning": "={{ $('AI Agent').item.json.output.reasoning }}",
+            "Name": "={{ $json.output.lead_name }}",
+            "Company": "={{ $json.output.lead_company }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reasoning",
+              "displayName": "Reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Attachments",
+              "displayName": "Attachments",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Attachment Summary",
+              "displayName": "Attachment Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        976,
+        -96
+      ],
+      "id": "b7391492-9c1a-40dc-8feb-54848ebe330f",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "XqYy0mhPvGvvxosJ",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=EMAIL CONTEXT:\n{{ $('Edit Fields').item.json['Email Context'] }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": " My name is Stanley Mike. your role is to respond to sponsorship opportunities by drafting a response email.|carefully have a look at the below email context and write a friendly and professional email.only return the body of the email in HTML format. Do not write a header, only the body!"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1184,
+        -96
+      ],
+      "id": "2c0f732f-9da4-41bc-a602-9bf9205b56d6",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        208
+      ],
+      "id": "00115df5-0c55-4f82-9e51-2a04032e82eb",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "SjL8gZ4UoNQhkblh",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1536,
+        -96
+      ],
+      "id": "2ba0c56d-ce01-42bb-ad94-8f2e9c1e5e5b",
+      "name": "Reply to a message",
+      "webhookId": "6a0a68c8-c51e-46f6-b395-82a2c69c1fb7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "oIMTMwV8SRopkvLi",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5a6aa83e-6245-4b50-8f92-dd34eaf073c2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "358f10eb8120bbf1e833f3bd1c737774f813506cfd37eb8800ffd00b7372be87"
+  },
+  "id": "FJVI5OyuyNohg3kE",
+  "tags": []
+}
